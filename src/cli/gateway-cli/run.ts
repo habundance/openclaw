@@ -14,6 +14,7 @@ import { setGatewayWsLogStyle } from "../../gateway/ws-logging.js";
 import { setVerbose } from "../../globals.js";
 import { GatewayLockError } from "../../infra/gateway-lock.js";
 import { formatPortDiagnostics, inspectPortUsage } from "../../infra/ports.js";
+import { autoMigrateLegacyStateDir } from "../../infra/state-migrations.js";
 import { setConsoleSubsystemFilter, setConsoleTimestampPrefix } from "../../logging/console.js";
 import { createSubsystemLogger } from "../../logging/subsystem.js";
 import { defaultRuntime } from "../../runtime.js";
@@ -91,6 +92,10 @@ async function runGatewayCommand(opts: GatewayRunOpts) {
   if (devMode) {
     await ensureDevGatewayConfig({ reset: Boolean(opts.reset) });
   }
+
+  // Migrate legacy state dir (e.g. ~/.clawdbot -> ~/.openclaw) before loading
+  // config, so credentials and sessions are available at the canonical path.
+  await autoMigrateLegacyStateDir({ env: process.env });
 
   const cfg = loadConfig();
   const portOverride = parsePort(opts.port);

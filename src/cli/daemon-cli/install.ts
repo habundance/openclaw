@@ -7,6 +7,7 @@ import {
 import { loadConfig, resolveGatewayPort } from "../../config/config.js";
 import { resolveIsNixMode } from "../../config/paths.js";
 import { resolveGatewayService } from "../../daemon/service.js";
+import { autoMigrateLegacyStateDir } from "../../infra/state-migrations.js";
 import { defaultRuntime } from "../../runtime.js";
 import { formatCliCommand } from "../command-format.js";
 import { buildDaemonServiceSnapshot, createNullWriter, emitDaemonActionJson } from "./response.js";
@@ -48,6 +49,11 @@ export async function runDaemonInstall(opts: DaemonInstallOptions) {
     fail("Nix mode detected; service install is disabled.");
     return;
   }
+
+  // Migrate legacy state dir (e.g. ~/.clawdbot -> ~/.openclaw) before the
+  // install creates ~/.openclaw/logs/, which would prevent later migration and
+  // leave credentials/sessions stranded in the old directory.
+  await autoMigrateLegacyStateDir({ env: process.env });
 
   const cfg = loadConfig();
   const portOverride = parsePort(opts.port);
