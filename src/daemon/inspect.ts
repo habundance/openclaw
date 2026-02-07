@@ -88,6 +88,11 @@ function hasGatewayServiceMarker(content: string): boolean {
 }
 
 function isOpenClawGatewayLaunchdService(label: string, contents: string): boolean {
+  // Only treat as current gateway if the label uses the canonical bot.molt prefix.
+  // Old ai.openclaw.* labels are legacy and should be flagged for cleanup.
+  if (!label.startsWith("bot.molt.")) {
+    return false;
+  }
   if (hasGatewayServiceMarker(contents)) {
     return true;
   }
@@ -95,7 +100,7 @@ function isOpenClawGatewayLaunchdService(label: string, contents: string): boole
   if (!lowerContents.includes("gateway")) {
     return false;
   }
-  return label.startsWith("ai.openclaw.");
+  return true;
 }
 
 function isOpenClawGatewaySystemdService(name: string, contents: string): boolean {

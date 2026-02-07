@@ -1,7 +1,7 @@
 import Foundation
 
 let launchdLabel = "ai.openclaw.mac"
-let gatewayLaunchdLabel = "ai.openclaw.gateway"
+let gatewayLaunchdLabel = "bot.molt.gateway"
 let onboardingVersionKey = "openclaw.onboardingVersion"
 let onboardingSeenKey = "openclaw.onboardingSeen"
 let currentOnboardingVersion = 7
