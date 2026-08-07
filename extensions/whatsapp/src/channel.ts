@@ -241,6 +241,16 @@ export const whatsappPlugin: ChannelPlugin<ResolvedWhatsAppAccount> = {
       };
     },
     listPeers: async (params) => listWhatsAppDirectoryPeersFromConfig(params),
+    listPeersLive: async (params) => {
+      const account = resolveWhatsAppAccount({ cfg: params.cfg, accountId: params.accountId });
+      const store = getWhatsAppRuntime().channel.whatsapp.getWhatsAppContactStore(
+        account.accountId,
+      );
+      if (!store) {
+        return listWhatsAppDirectoryPeersFromConfig(params);
+      }
+      return store.search(params.query ?? "", params.limit ?? undefined);
+    },
     listGroups: async (params) => listWhatsAppDirectoryGroupsFromConfig(params),
   },
   actions: {
