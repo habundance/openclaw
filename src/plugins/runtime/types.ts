@@ -147,6 +147,7 @@ type HandleWhatsAppAction =
   typeof import("../../agents/tools/whatsapp-actions.js").handleWhatsAppAction;
 type CreateWhatsAppLoginTool =
   typeof import("../../channels/plugins/agent-tools/whatsapp-login.js").createWhatsAppLoginTool;
+type GetWhatsAppContactStore = typeof import("../../web/contact-store.js").getWhatsAppContactStore;
 
 // LINE channel types
 type ListLineAccountIds = typeof import("../../line/accounts.js").listLineAccountIds;
@@ -329,6 +330,7 @@ export type PluginRuntime = {
       monitorWebChannel: MonitorWebChannel;
       handleWhatsAppAction: HandleWhatsAppAction;
       createLoginTool: CreateWhatsAppLoginTool;
+      getWhatsAppContactStore: GetWhatsAppContactStore;
     };
     line: {
       listLineAccountIds: ListLineAccountIds;

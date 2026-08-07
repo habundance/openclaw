@@ -17,8 +17,10 @@ import {
   readStringParam,
 } from "../../agents/tools/common.js";
 import { parseReplyDirectives } from "../../auto-reply/reply/reply-directives.js";
+import { getChannelPlugin } from "../../channels/plugins/index.js";
 import { dispatchChannelMessageAction } from "../../channels/plugins/message-actions.js";
 import { extensionForMime } from "../../media/mime.js";
+import { defaultRuntime } from "../../runtime.js";
 import { parseSlackTarget } from "../../slack/targets.js";
 import {
   isDeliverableMessageChannel,
@@ -621,9 +623,10 @@ async function handleBroadcastAction(
   if (!broadcastEnabled) {
     throw new Error("Broadcast is disabled. Set tools.message.broadcast.enabled to true.");
   }
-  const rawTargets = readStringArrayParam(params, "targets", { required: true }) ?? [];
-  if (rawTargets.length === 0) {
-    throw new Error("Broadcast requires at least one target in --targets.");
+  const rawTargets = readStringArrayParam(params, "targets") ?? [];
+  const query = readStringParam(params, "query");
+  if (rawTargets.length === 0 && !query) {
+    throw new Error("Broadcast requires --targets or --query.");
   }
   const channelHint = readStringParam(params, "channel");
   const configured = await listConfiguredMessageChannels(input.cfg);
@@ -634,6 +637,31 @@ async function handleBroadcastAction(
     channelHint && channelHint.trim().toLowerCase() !== "all"
       ? [await resolveChannel(input.cfg, { channel: channelHint })]
       : configured;
+
+  if (query && rawTargets.length === 0) {
+    if (targetChannels.length !== 1) {
+      throw new Error("--query requires exactly one --channel.");
+    }
+    const channel = targetChannels[0];
+    const plugin = getChannelPlugin(channel);
+    const listFn = plugin?.directory?.listPeersLive ?? plugin?.directory?.listPeers;
+    if (!listFn) {
+      throw new Error(`Channel ${channel} does not support directory search.`);
+    }
+    const entries = await listFn({
+      cfg: input.cfg,
+      accountId: input.defaultAccountId,
+      query,
+      limit: null,
+      runtime: defaultRuntime,
+    });
+    if (entries.length === 0) {
+      throw new Error(`No contacts found matching "${query}".`);
+    }
+    for (const entry of entries) {
+      rawTargets.push(entry.id);
+    }
+  }
   const results: Array<{
     channel: ChannelId;
     to: string;

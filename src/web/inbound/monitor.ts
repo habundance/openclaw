@@ -9,6 +9,7 @@ import { getChildLogger } from "../../logging/logger.js";
 import { createSubsystemLogger } from "../../logging/subsystem.js";
 import { saveMediaBuffer } from "../../media/store.js";
 import { jidToE164, resolveJidToE164 } from "../../utils.js";
+import { createWhatsAppContactStore, setWhatsAppContactStore } from "../contact-store.js";
 import { createWaSocket, getStatusCode, waitForWaConnection } from "../session.js";
 import { checkInboundAccessControl } from "./access-control.js";
 import { isRecentInboundMessage } from "./dedupe.js";
@@ -42,6 +43,16 @@ export async function monitorWebInbox(options: {
   });
   await waitForWaConnection(sock);
   const connectedAtMs = Date.now();
+
+  const contactStore = createWhatsAppContactStore();
+  setWhatsAppContactStore(options.accountId, contactStore);
+  sock.ev.on("contacts.upsert", (contacts) => contactStore.upsert(contacts));
+  sock.ev.on("contacts.update", (updates) => contactStore.update(updates));
+  sock.ev.on("messaging-history.set", ({ contacts }) => {
+    if (contacts.length > 0) {
+      contactStore.upsert(contacts);
+    }
+  });
 
   let onCloseResolve: ((reason: WebListenerCloseReason) => void) | null = null;
   const onClose = new Promise<WebListenerCloseReason>((resolve) => {
@@ -371,6 +382,7 @@ export async function monitorWebInbox(options: {
   return {
     close: async () => {
       try {
+        setWhatsAppContactStore(options.accountId, null);
         const ev = sock.ev as unknown as {
           off?: (event: string, listener: (...args: unknown[]) => void) => void;
           removeListener?: (event: string, listener: (...args: unknown[]) => void) => void;

@@ -139,6 +139,7 @@ import {
   readWebSelfId,
   webAuthExists,
 } from "../../web/auth-store.js";
+import { getWhatsAppContactStore } from "../../web/contact-store.js";
 import { startWebLoginWithQr, waitForWebLogin } from "../../web/login-qr.js";
 import { loginWeb } from "../../web/login.js";
 import { loadWebMedia } from "../../web/media.js";
@@ -317,6 +318,7 @@ export function createPluginRuntime(): PluginRuntime {
         monitorWebChannel,
         handleWhatsAppAction,
         createLoginTool: createWhatsAppLoginTool,
+        getWhatsAppContactStore,
       },
       line: {
         listLineAccountIds,
